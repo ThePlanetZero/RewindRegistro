@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REWIND · Registro</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dfe3ee;--card:#fff;--ink:#171a2b;--mute:#555b73;--line:#b9bfd1;--acc:#2f3fd0;--on:#fff;--tape:#ffb000}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141726;--card:#1e2236;--ink:#eef0f8;--mute:#a7adc6;--line:#3b4160;--acc:#ffb000;--on:#171a2b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;padding:24px 14px}
+main{max-width:620px;margin:auto}
+h1{font:44px/1 "Rubik Mono One",Impact,sans-serif;margin:0}
+.stripes{height:14px;margin:12px 0;background:repeating-linear-gradient(115deg,var(--tape) 0 18px,#e2493b 18px 36px,#2f3fd0 36px 54px)}
+form,#hist{background:var(--card);border:2px solid var(--line);padding:18px;margin-top:16px}
+fieldset{border:0;padding:0;margin:0 0 18px}legend,label.t{font-weight:600;display:block;margin-bottom:6px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips input{position:absolute;opacity:0}
+.chips span{display:block;border:2px solid var(--line);padding:6px 11px;cursor:pointer}
+.chips input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chips input:focus-visible+span,button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);padding:10px;margin-bottom:16px}
+textarea{min-height:100px;resize:vertical}
+button{font:600 17px Rubik,sans-serif;width:100%;padding:13px;border:0;background:var(--acc);color:var(--on);cursor:pointer}
+button:disabled{opacity:.5}#msg{min-height:1.5em;margin:10px 0 0}small{color:var(--mute)}li{overflow-wrap:anywhere}
+</style></head><body><main>
+<h1>⏪REWIND</h1><div class="stripes"></div>
+<p>Elige tu perfil y registra lo que hiciste, un cambio por envío.</p>
+<form id="f">
+<fieldset><legend>¿Quién eres?</legend><div class="chips" id="perfil"></div></fieldset>
+<fieldset><legend>Tipo de cambio</legend><div class="chips" id="accion"></div></fieldset>
+<fieldset><legend>Área</legend><div class="chips" id="area"></div></fieldset>
+<label class="t" for="titulo">¿Qué hiciste?</label>
+<input type="text" id="titulo" maxlength="150" required placeholder="Ej.: Animación de ataque del killer">
+<label class="t" for="desc">Descripción <small>(opcional)</small></label>
+<textarea id="desc" maxlength="2000" placeholder="Detalles, dónde está, qué falta…"></textarea>
+<button id="btn">Enviar registro</button>
+<p id="msg" role="status"></p>
+</form>
+<section id="hist" hidden><b>Enviado en esta sesión</b><ul id="lista"></ul></section>
+</main>
+<script>
+const PERFILES={"Guillermo": "https://discord.com/api/webhooks/1585091356618133596/MLXqSvS4Ho1G_MVdtcdPLIVjZfz71PDkihhTZPchvY06tQXDTePYVdfet7j9-2BXyA1n", "Harvi": "https://discord.com/api/webhooks/1585091451367460975/cHqeFpp1BTC6FxO_Zl-ednWCf1ObX4h0epT7u2lnXJJnSity_wb5eZxIZ-wZwSoiGcym", "Diego": "https://discord.com/api/webhooks/1585091537082130593/BtnsM1g2Pp9e08wH7fRjIuZELeihcaoxx0NdS2adrvSbV7VHyDRRAWU7vbDp9LrikbVS", "Mauricio": "https://discord.com/api/webhooks/1585091627502932089/lHVHWtUEvbK5YJ0WiEkpTzt-3c7k2On8Mcl69zTEvRU3IUsfu2Mq6rG1Coi6qJRx702t"};
+const ACCIONES={"Adición":0x2ecc71,"Edición":0x3498db,"Corrección de bug":0xe74c3c,"Balance":0xf1c40f,"Optimización":0x1abc9c,"Eliminación":0x95a5a6,"Pruebas":0x9b59b6};
+const AREAS=["Animación","Código","Modelado","Mapa / Construcción","Interfaz (UI)","Efectos (VFX)","Sonido","Música","Killer","Superviviente","Arte / Iconos","Diseño / Ideas","Documentación"];
+const $=id=>document.getElementById(id);
+function chips(id,items){items.forEach(t=>{const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span");i.type="radio";i.name=id;i.value=t;i.required=true;s.textContent=t;l.append(i,s);$(id).append(l)})}
+chips("perfil",Object.keys(PERFILES));chips("accion",Object.keys(ACCIONES));chips("area",AREAS);
+const radios=[...document.querySelectorAll("[name=perfil]")];
+try{const g=localStorage.getItem("rewind-perfil");radios.forEach(r=>r.checked=r.value===g)}catch(e){}
+$("perfil").addEventListener("change",e=>{try{localStorage.setItem("rewind-perfil",e.target.value)}catch(x){}});
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const AUTOR=document.querySelector("[name=perfil]:checked").value, URL_HOOK=PERFILES[AUTOR];
+  const accion=document.querySelector("[name=accion]:checked").value, area=document.querySelector("[name=area]:checked").value;
+  const titulo=$("titulo").value.trim(), desc=$("desc").value.trim();
+  if(!titulo){$("msg").textContent="Escribe qué hiciste.";return}
+  $("btn").disabled=true;$("msg").textContent="Enviando…";
+  try{
+    const r=await fetch(URL_HOOK+"?wait=true",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      username:"REWIND · Registro",allowed_mentions:{parse:[]},
+      embeds:[{title:`[${accion} - ${area}] ${titulo}`,description:desc||"*Sin descripción*",color:ACCIONES[accion],
+        fields:[{name:"Autor",value:AUTOR,inline:true},{name:"Tipo",value:accion,inline:true},{name:"Área",value:area,inline:true}],
+        timestamp:new Date().toISOString()}]})});
+    if(!r.ok)throw new Error("código "+r.status);
+    const li=document.createElement("li");li.textContent=`${AUTOR} · ${accion} - ${area}: ${titulo}`;$("lista").prepend(li);$("hist").hidden=false;
+    $("titulo").value="";$("desc").value="";$("msg").textContent="✅ Registro enviado.";
+  }catch(err){$("msg").textContent="❌ No se envió ("+err.message+"). Tu texto sigue aquí; revisa la conexión e inténtalo de nuevo."}
+  $("btn").disabled=false;
+});
+</script></body></html>
